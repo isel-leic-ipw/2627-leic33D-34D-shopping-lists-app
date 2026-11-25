@@ -86,13 +86,23 @@ export default function createShoppingListsServices(data) {
     console.log("Adding item to list of id:", idList);
 
     return withRequired({ userId, idList }, () => {
-      
+
+      // Convert the "bought" property to a boolean if it is provided as a string
+      if (newItem && 'bought' in newItem) {
+        newItem.bought = parseBoolean(newItem.bought);
+      }
+
+      // Convert the quantity to an integer if it is provided as a string
+      if (newItem && 'quantity' in newItem) {
+        newItem.quantity = parseQuantity(newItem.quantity);
+      }
+
       // Validate the new item before adding it to the list
       const validationError = validateNewItem(newItem);
       if (validationError){
         return Promise.reject(validationError);
       }
-
+      
       return data.addItemToList(userId, idList, newItem);
     });
   }
@@ -103,6 +113,17 @@ export default function createShoppingListsServices(data) {
     console.log("Updating item of id:", itemId, "in list:", listId);
 
     return withRequired({ userId, listId, itemId }, () => {
+
+      // Convert the "bought" property to a boolean if it is provided as a string
+      if (partialItem && 'bought' in partialItem) {
+        partialItem.bought = parseBoolean(partialItem.bought);
+      }
+
+      // Convert the quantity to an integer if it is provided as a string
+      if (partialItem && 'quantity' in partialItem) {
+        partialItem.quantity = parseQuantity(partialItem.quantity);
+      }
+
       const validationError = validatePartialItem(partialItem);
       if (validationError){
         return Promise.reject(validationError);
@@ -152,6 +173,22 @@ function listNameIsValid(name){
 // Returns true if the quantity is valid, otherwise false.
 function quantityIsValid(quantity){
   return Number.isInteger(quantity) && quantity >= 1;
+}
+
+// Converts a string to a boolean. 
+// Returns true for "true", false for "false", and undefined for any other value.
+function parseBoolean(value) {
+  if (typeof value === 'boolean') return value;
+  if (value === 'true') return true;
+  if (value === 'false') return false;
+  return undefined; // invalid value (e.g.: "yes", 123, null)
+}
+
+function parseQuantity(value) {
+  const n = Number(value);
+  return (typeof value === 'number' || typeof value === 'string') 
+    ? n 
+    : undefined;
 }
 
 // Validate a partial item. Returns an InternalError if it is invalid, otherwise null.
