@@ -1,6 +1,7 @@
 import express from 'express';
 import wrapperHandler from './helpers.mjs';
-import createBearerAuthMiddleware from '../auth-middleware.mjs';
+import authMiddleware from '../auth-middleware.mjs';
+import { notFoundHandler } from '../error-middleware.mjs';
 
 export default function createShoppingListsApi(shoppingListsServices, usersServices) {
 
@@ -18,7 +19,7 @@ export default function createShoppingListsApi(shoppingListsServices, usersServi
   router.use(express.json());
 
   // Middleware to handle authentication using Bearer tokens
-  router.use(createBearerAuthMiddleware(usersServices));
+  router.use(authMiddleware.createBearerAuthMiddleware(usersServices));
 
   // Define the routes for the shopping lists API
   router.get('/lists', wrapperHandler(getListsInternal));
@@ -29,6 +30,11 @@ export default function createShoppingListsApi(shoppingListsServices, usersServi
   router.post('/lists/:id/items', wrapperHandler(addItemInternal));
   router.patch('/lists/:id/items/:itemId', wrapperHandler(updateItemInternal));
   router.delete('/lists/:id/items/:itemId', wrapperHandler(deleteItemInternal));
+
+  // Handle non-existent routes (404 Not Found)
+  // After all routes have been registered, this middleware will catch any requests to 
+  // unknown routes and pass a 404 error to the error handler.
+  router.use(notFoundHandler);
 
   return router;
 
