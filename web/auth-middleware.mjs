@@ -1,7 +1,7 @@
 import ERRORS from '../commons/errors.mjs';
 
 // Authenticates the request using the "Authorization: Bearer <token>" header
-export default function createBearerAuthMiddleware(userServices) {
+function createBearerAuthMiddleware(userServices) {
     if (!userServices) {
         throw new Error('The userServices module is required');
     }
@@ -28,3 +28,29 @@ export default function createBearerAuthMiddleware(userServices) {
             });
     }
 }
+
+// Load the default user token for simplicity
+const DEFAULT_USER_TOKEN = '75ea9010-65e4-4fa8-b13c-7c0348b16e12';
+
+function createSiteAuthMiddleware(userServices) {
+    if (!userServices) {
+        throw new Error('The userServices module is required');
+    }
+
+    return function siteAuthMiddleware(req, res, next) {
+        // TODO: implement proper authentication and session management.
+        // For this example, we will use a default user token for all requests to the site.
+        return userServices.getUserByToken(DEFAULT_USER_TOKEN)
+            .then(user => {
+                console.log('Authenticated user in site:', user?.id);
+                if (!user) {
+                    return next(ERRORS.AUTHENTICATION_REQUIRED('Default user not found.'));
+                }
+                req.user = user;
+                next();
+            })
+    };
+}
+
+export default { createBearerAuthMiddleware, createSiteAuthMiddleware };
+
