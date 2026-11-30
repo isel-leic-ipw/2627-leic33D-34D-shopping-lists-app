@@ -1,37 +1,50 @@
 import express from 'express';
 import swaggerUi from 'swagger-ui-express';
 import yaml from 'yamljs';
+import path from 'path';
+import url from 'url';
+import hbs from 'hbs';
 import createShoppingListsApi from './web/api/shopping-lists-api.mjs';
 import createUsersApi from './web/api/users-api.mjs';
+import createShoppingListsSite from './web/site/shopping-lists-site.mjs';
 import createShoppingListsServices from './services/shopping-lists-services.mjs';
 import createUsersServices from './services/users-services.mjs';
 import shoppingListsData from './data/memory/shopping-lists-data-mem.mjs';
 import usersData from './data/memory/users-data-mem.mjs';
-import { notFoundHandler, errorHandler } from './web/error-middleware.mjs';
+import { errorHandler } from './web/error-middleware.mjs';
 import cors from 'cors';
+
+const CURRENT_DIR = url.fileURLToPath(new URL('.', import.meta.url));
+const PATH_VIEWS = path.join(CURRENT_DIR, 'web', 'site', 'views');
+const PATH_PUBLIC = path.join(CURRENT_DIR, 'web', 'site', 'public');
+const PATH_PARTIALS = path.join(PATH_VIEWS, 'partials');
+
 
 // Create the services and APIs for shopping lists and users
 let usersServices;
 let shoppingListsServices;
 let shoppingListsApi;
 let usersApi;
+let shoppingListsSite;
 
 try {
   usersServices = createUsersServices(usersData);
   shoppingListsServices = createShoppingListsServices(shoppingListsData);
   shoppingListsApi = createShoppingListsApi(shoppingListsServices, usersServices);
   usersApi = createUsersApi(usersServices);
+  shoppingListsSite = createShoppingListsSite(shoppingListsServices, usersServices);
 } catch (error) {
   console.error('Error creating services or APIs:', error);
   process.exit(1);
 }
 
 // WARNING:
-// This is a version of Shopping Lists Web Application.
-// - Lists and users are in memory (in data);
-//    - Without persistent storage (no database);
+// This is a version of Shopping Lists Web Application with a web site and a 
+// REST API, but with the following limitations:
+// - No authentication for Web site (no login, no user management), only for API;
+// - No persistent storage (no database, only in-memory data);
 // - No integration tests;
-// - No end-to-end tests (only manual tests with browser and Rest Client);
+// - No end-to-end tests (only manual tests with browser and Rest Client).
 
 const PORT = 8000;  // Port number for the tests
 
@@ -44,17 +57,22 @@ const app = express(); // Express function returns an app
 // Serve the OpenAPI specification and Swagger UI for API documentation
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocs));
 
+// Configure Handlebars view engine
+app.set('view engine', 'hbs');
+app.set('views', PATH_VIEWS);
+app.use(express.static(PATH_PUBLIC));
+hbs.registerPartials(PATH_PARTIALS, {
+  rename: (name) => name // Prevents replacing hyphens with underscores
+});
+
 // Enable CORS for all API routes to allow cross-origin requests from any origin for a public API
 app.use('/api', cors());
 
-// Register API routes: users first (registration doesn't require authentication), then shopping lists
 app.use('/api', usersApi);
 app.use('/api', shoppingListsApi);
 
-// Handle non-existent routes (404 Not Found)
-// After all routes have been registered, this middleware will catch any requests to 
-// unknown routes and pass a 404 error to the error handler.
-app.use(notFoundHandler);
+// Serve the web site
+app.use('/', shoppingListsSite);
 
 // Centralized error handling middleware
 app.use(errorHandler);
