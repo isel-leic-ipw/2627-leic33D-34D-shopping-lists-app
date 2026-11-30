@@ -1,0 +1,25 @@
+<section class="card" aria-labelledby="form-heading">
+  <header class="card-header bg-primary text-white">
+    <h2 id="form-heading" class="card-title h5 mb-0">
+      {{#if list}}
+        Update List Details
+      {{else}}
+        New List Details
+      {{/if}}
+    </h2>
+  </header>
+  <div class="card-body">
+    <form method="post" action="{{#if list}}/lists/{{list.id}}/update{{else}}/lists{{/if}}">
+      <div class="mb-3">
+        <label for="name" class="form-label">List Name:</label>
+        <input type="text" class="form-control" id="name" name="name" value="{{#if list}}{{list.name}}{{/if}}" placeholder="Enter list name" required>
+      </div>
+      <div>
+        <button type="submit" class="btn {{#if list}}btn-primary{{else}}btn-success{{/if}}">
+          {{#if list}}Save Changes{{else}}Create List{{/if}}
+        </button>
+        <a href="{{#if list}}/lists/{{list.id}}{{else}}/lists{{/if}}" class="btn btn-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</section>

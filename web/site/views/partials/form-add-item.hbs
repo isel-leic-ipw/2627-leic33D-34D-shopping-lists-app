@@ -1,0 +1,21 @@
+<section class="card" aria-labelledby="add-item-heading">
+  <header class="card-header bg-success text-white">
+    <h2 id="add-item-heading" class="card-title h5 mb-0">Add New Item</h2>
+  </header>
+  <div class="card-body">
+    <form method="post" action="/lists/{{list.id}}/items">
+      <div class="mb-3">
+        <label for="itemName" class="form-label">Item Name:</label>
+        <input id="itemName" name="name" class="form-control" placeholder="Enter item name" required>
+      </div>
+      <div class="mb-3">
+        <label for="quantity" class="form-label">Quantity:</label>
+        <input id="quantity" name="quantity" type="number" min="1" class="form-control" placeholder="1" required>
+      </div>
+      <div>
+        <button type="submit" class="btn btn-success">Add Item</button>
+        <button type="reset" class="btn btn-secondary">Clear</button>
+      </div>
+    </form>
+  </div>
+</section>

@@ -1,0 +1,47 @@
+{{> header}}
+
+<main class="container my-5 pt-4">
+  <h1 class="mb-4">Shopping List Management System</h1>
+
+  {{#if user}}
+    {{> user-status}}
+  {{else}}
+    <div class="alert alert-warning" role="alert">
+      You are not logged in. Please <a href="/login" class="alert-link">login</a> to access your shopping lists.
+    </div>
+  {{/if}}
+
+  <section class="card mb-4" aria-labelledby="welcome-heading">
+    <div class="card-body">
+      <h2 id="welcome-heading" class="card-title h5">Welcome</h2>
+      <p class="card-text">This app lets you create and manage shopping lists.</p>
+    </div>
+  </section>
+
+  <section class="card mb-4" aria-labelledby="features-heading">
+    <div class="card-body">
+      <h2 id="features-heading" class="card-title h5">Features</h2>
+      <ul class="mb-0">
+        <li>Create and manage multiple shopping lists</li>
+        <li>Add, edit, and delete items in each list</li>
+        <li>Mark items as bought or pending</li>
+        <li>User authentication for personalized lists (TO DO: Implement session management)</li>
+      </ul>
+    </div>
+  </section>
+  <figure class="card mb-4" aria-labelledby="illustration-heading">
+    <div class="card-body text-center">
+      <img src="images/cart-shopping-list.svg" alt="Shopping List Illustration" class="img-fluid w-25 mb-4">
+    </div>
+  </figure>
+
+  <nav class="list-group" aria-label="Quick links">
+    <a href="/lists" class="list-group-item list-group-item-action">View My Lists (requires auth)</a>
+  </nav>
+
+</main>
+
+{{> footer}}
+
+
+
