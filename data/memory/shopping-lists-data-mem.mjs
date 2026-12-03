@@ -57,6 +57,8 @@ export default {
 };
 
 // Get all lists
+// Returns a Promise that resolves with an array of lists for the user.
+// Each list object has the following structure: { id, name, items: [...] }
 function getLists(userId){
 
   // Return the USER_LISTS array from the user id
@@ -64,6 +66,8 @@ function getLists(userId){
 }
 
 // Get a list by id
+// Returns a Promise that resolves with the list object if found, or rejects with an InternalError if not found.
+// The list object has the following structure: { id, name, items: [...] }
 function getList(userId, id){
 
   // Find the list with the specified id in the USER_LISTS array of a user
@@ -77,6 +81,8 @@ function getList(userId, id){
 }
 
 // Create a new list
+// Returns a Promise that resolves with the newly created list object.
+// The object has the following structure: { id, name, items: [] }
 function createNewList(userId, listName){
 
   // Initialize the USER_LISTS array for the user if it doesn't exist
@@ -95,6 +101,8 @@ function createNewList(userId, listName){
 }
 
 // Update a list with a name
+// Returns a Promise that resolves with the updated list object.
+// The object has the following structure: { id, name, items: [...] }
 function updateList(userId, id, name){
 
 
@@ -114,6 +122,8 @@ function updateList(userId, id, name){
 }
 
 // Remove a list by id
+// Returns a Promise that resolves with the removed list object.
+// The object has the following structure: { id, name, items: [...] }
 function removeList(userId, id){
 
   // Find the index of the list with the specified id in the USER_LISTS array
@@ -134,6 +144,8 @@ function removeList(userId, id){
 // ---- Items in a list ----
 
 // Add item to a specific list
+// Returns a Promise that resolves with the newly added item object.
+// The object has the following structure: { id, name, quantity, bought }
 function addItemToList(userId, idList, newItem){
 
   // If the list is not found, the rejection of getList is propagated
@@ -147,6 +159,8 @@ function addItemToList(userId, idList, newItem){
 }
 
 // Partially update an item of a list
+// Returns a Promise that resolves with the updated item object.
+// The object has the following structure: { id, name, quantity, bought }
 function updateItemFromList(userId, listId, itemId, partialItem){
   
   return getList(userId, listId).then(list => {
@@ -171,6 +185,8 @@ function updateItemFromList(userId, listId, itemId, partialItem){
 }
 
 // Remove an item from a list
+// Returns a Promise that resolves with the removed item object.
+// The object has the following structure: { id, name, quantity, bought }
 function removeItemFromList(userId, listId, itemId){
 
   return getList(userId, listId).then(list => {
