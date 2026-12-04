@@ -6,7 +6,8 @@ export const ERROR_CODES = {
     INVALID_API_TOKEN_CODE: 5,
     AUTHENTICATION_REQUIRED_CODE: 6,
     USER_ALREADY_EXISTS_CODE: 7,
-    ROUTE_NOT_FOUND_CODE: 8
+    ROUTE_NOT_FOUND_CODE: 8,
+    ELASTIC_ERROR_CODE: 99
 };
 
 export function InternalError(code, message, description) {
@@ -55,5 +56,10 @@ export default {
         ERROR_CODES.ROUTE_NOT_FOUND_CODE,
         'Route not found',
         url ? `Cannot ${method} ${url}` : 'The requested route was not found.'
+    ),
+    ELASTIC_ERROR: (description) => new InternalError(
+        ERROR_CODES.ELASTIC_ERROR_CODE,
+        'Elasticsearch error',
+        description || 'An error occurred while communicating with Elasticsearch.'
     )
 };
