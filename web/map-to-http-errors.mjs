@@ -34,6 +34,7 @@ export default function mapToHttpError(error) {
         case ERROR_CODES.USER_ALREADY_EXISTS_CODE:
             return new HttpErrorResponse(HTTP_STATUS_CODES.BAD_REQUEST, error.message, error.description);
         case ERROR_CODES.LISTS_NOT_FOUND_CODE:
+        case ERROR_CODES.ELASTIC_ERROR_CODE:
             return new HttpErrorResponse(HTTP_STATUS_CODES.INTERNAL_SERVER_ERROR, error.message, error.description);
         case ERROR_CODES.INVALID_API_TOKEN_CODE:
         case ERROR_CODES.AUTHENTICATION_REQUIRED_CODE:
