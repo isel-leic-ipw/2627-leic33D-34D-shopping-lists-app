@@ -1,0 +1,47 @@
+@hostname=localhost
+@port=9200
+@password={{$dotenv ELASTICSEARCH_PASSWORD}}
+@url=http://{{hostname}}:{{port}}
+
+### DELETE the users-shopping-lists index in Elasticsearch
+DELETE {{url}}/users-shopping-lists
+Authorization: Basic elastic {{password}}
+
+### Get users index in Elasticsearch
+GET {{url}}/users-shopping-lists/_search
+Authorization: Basic elastic {{password}}
+
+### GET all shopping lists with invalid token
+GET /api/lists HTTP/1.1
+Host: localhost:8000
+Authorization: Bearer invalid_token
+
+### Create an user alice
+POST /api/users HTTP/1.1
+Host: localhost:8000
+Content-Type: application/json  
+
+{
+  "username": "alice",
+  "password": "password123"
+}
+
+### Create an user bob
+POST /api/users HTTP/1.1
+Host: localhost:8000
+Content-Type: application/json
+
+{
+  "username": "bob",
+  "password": "12345678"
+}
+
+### Create an user charlie
+POST /api/users HTTP/1.1
+Host: localhost:8000
+Content-Type: application/json  
+
+{
+  "username": "charlie",
+  "password": "qwerty"
+}

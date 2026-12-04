@@ -1,0 +1,114 @@
+@TOKEN_ALICE=e12779c1-a8bf-4c73-93be-913b510ac51b
+@TOKEN={{TOKEN_ALICE}}
+@GROCERY_LIST_ID=AL2ONqIBUj9EiQ6dZiSS
+@hostname=localhost
+@port=9200
+@password={{$dotenv ELASTICSEARCH_PASSWORD}}
+@url=http://{{hostname}}:{{port}}
+
+### TESTING FIRST THE ELASTICSEARCH WITHOUT THE SHOPPING LISTS INDEX
+
+### Get users index in Elasticsearch
+GET {{url}}/users-shopping-lists/_search
+Authorization: Basic elastic {{password}}
+
+### Remove shopping-lists index in Elasticsearch
+DELETE {{url}}/shopping-lists
+Authorization: Basic elastic {{password}}
+
+### Get indexes in Elasticsearch
+GET {{url}}/*
+Authorization: Basic elastic {{password}}
+
+### Get all shopping lists
+# Should return an empty array since there are no shopping lists yet
+GET /api/lists HTTP/1.1
+Host: localhost:8000
+Authorization: Bearer {{TOKEN}}
+
+### Get the new shopping list by ID
+# Should return 404 since the shopping list does not exist
+GET /api/lists/{{GROCERY_LIST_ID}} HTTP/1.1
+Host: localhost:8000
+Authorization: Bearer {{TOKEN}}
+
+### Delete a shopping list
+# Should return 404 since the shopping list does not exist
+DELETE /api/lists/{{GROCERY_LIST_ID}} HTTP/1.1
+Host: localhost:8000
+Authorization: Bearer {{TOKEN}}
+
+### Update the name of a shopping list
+# Should return 404 since the shopping list does not exist
+PUT /api/lists/{{GROCERY_LIST_ID}} HTTP/1.1
+Host: localhost:8000
+Content-Type: application/json
+Authorization: Bearer {{TOKEN}}
+
+{
+  "name": "Updated Shopping List"
+}
+
+### TESTING THE SHOPPING LISTS:
+
+### Create a new shopping list
+POST /api/lists HTTP/1.1
+Host: localhost:8000
+Content-Type: application/json
+Authorization: Bearer {{TOKEN}}
+
+{
+  "name": "Grocery Shopping"
+}
+
+### Update the name of a shopping list
+PUT /api/lists/{{GROCERY_LIST_ID}} HTTP/1.1
+Host: localhost:8000
+Content-Type: application/json
+Authorization: Bearer {{TOKEN}}
+
+{
+  "name": "Updated Shopping List"
+}
+
+### Add a new item to the grocery shopping list
+POST /api/lists/{{GROCERY_LIST_ID}}/items HTTP/1.1
+Host: localhost:8000
+Content-Type: application/json
+Authorization: Bearer {{TOKEN}}
+
+{
+  "name": "Apples",
+  "quantity": 5
+}
+
+### Add a new item to the grocery shopping list
+POST /api/lists/{{GROCERY_LIST_ID}}/items HTTP/1.1
+Host: localhost:8000
+Content-Type: application/json
+Authorization: Bearer {{TOKEN}}
+
+{
+  "name": "Bananas",
+  "quantity": 3
+}
+
+### Get all shopping lists
+GET /api/lists HTTP/1.1
+Host: localhost:8000
+Authorization: Bearer {{TOKEN}}
+
+### Delete a item from the grocery shopping list
+DELETE /api/lists/{{GROCERY_LIST_ID}}/items/2 HTTP/1.1
+Host: localhost:8000
+Authorization: Bearer {{TOKEN}}
+
+### Update a item from the grocery shopping list
+PATCH /api/lists/{{GROCERY_LIST_ID}}/items/1 HTTP/1.1
+Host: localhost:8000
+Content-Type: application/json
+Authorization: Bearer {{TOKEN}}
+
+{
+  "bought": true
+}
