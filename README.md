@@ -1,52 +1,77 @@
 # Shopping Lists App
 
-A web application for creating and managing shopping lists, developed for the APW (Web Programming and Architecture) course at ISEL (LEIC 33D/34D, 2026/27).
+A web application (REST API and server-rendered Web Site) for creating and managing shopping lists, developed for the APW (Web Programming and Architecture) course at ISEL (LEIC 33D/34D, 2026/27).
 
 ## Features
 
-- Create a user.
-- Authenticate requests with an API token (Bearer).
-- Get all shopping lists.
-- Get, create, edit and remove a shopping list.
-- Add, update partially and remove items from a list.
-- Requests and responses must be in JSON format.
+- Create a user via the REST API.
+- Authenticate API requests with a Bearer API token.
+- Get all shopping lists, and get, create, edit, and remove a shopping list.
+- Add, update (partially), and remove items from a shopping list.
+- JSON REST API under `/api` with CORS enabled.
+- Server-rendered Web Site under `/` built with Handlebars (`hbs`) views and partials.
+- Pluggable data persistence supporting **Elasticsearch** (default) or **in-memory** storage via environment configuration.
 - Each user only accesses their own shopping lists.
 
 ## Application Resources
 
+### Web API (`/api`)
+
+All API requests and responses use JSON format.
+
 - `/api/users`
-    - POST (create a user, no authentication required)
+  - `POST` — Create a user (no authentication required)
 - `/api/lists`
-    - GET (get all shopping lists)
-    - POST (create a shopping list)
+  - `GET` — Get all shopping lists
+  - `POST` — Create a shopping list
 - `/api/lists/:id`
-    - GET (get a specific shopping list)
-    - PUT (edit a shopping list)
-    - DELETE (remove a shopping list)
+  - `GET` — Get a specific shopping list
+  - `PUT` — Edit a shopping list
+  - `DELETE` — Remove a shopping list
 - `/api/lists/:id/items`
-    - POST (create an item in a shopping list)
+  - `POST` — Create an item in a shopping list
 - `/api/lists/:id/items/:itemId`
-    - DELETE (remove an item from a shopping list)
-    - PATCH (partial update of an item in a shopping list)
+  - `PATCH` — Partial update of an item in a shopping list
+  - `DELETE` — Remove an item from a shopping list
+
+### Web Site (`/`)
+
+Server-rendered HTML interface using Express URL-encoded forms:
+
+- `GET /` — Home page
+- `GET /lists` — List all shopping lists
+- `POST /lists` — Create a new shopping list
+- `GET /lists/create` — Form to create a new shopping list
+- `GET /lists/:id` — Shopping list details and items
+- `GET /lists/:id/edit` — Form to edit a shopping list
+- `POST /lists/:id/update` — Update a shopping list
+- `POST /lists/:id/delete` — Delete a shopping list
+- `POST /lists/:id/items` — Add an item to a shopping list
+- `POST /lists/:id/items/:itemId/patch` — Update an item in a shopping list
+- `POST /lists/:id/items/:itemId/delete` — Remove an item from a shopping list
 
 ## Authentication
 
-All resources, except `POST /api/users`, require the header `Authorization: Bearer <apiToken>`. The `apiToken` is returned when a user is created.
+- **Web API**: All `/api` resources, except `POST /api/users`, require the header `Authorization: Bearer <apiToken>`. The `apiToken` is returned when a user is created.
+- **Web Site**: Currently uses a simplified authentication middleware (`createSiteAuthMiddleware()` in `web/auth-middleware.mjs`) with a hard-coded `DEFAULT_USER_TOKEN` (no login or session management yet). The configured default token corresponds to a pre-created user (`alice`) in the active data store.
 
 ## Architecture & Dependency Injection
 
 The application is structured into three main layers following separation of concerns, with dependencies explicitly passed through factory functions (Dependency Injection):
 
-- **Data Layer**: Exports data access functions for in-memory storage.
-- **Services Layer**: Encapsulates business logic, parameter validation, and error checking. Receives the data module as a dependency.
-- **Web API Layer**: Handles HTTP requests, response formatting, status codes, authentication, and centralized error handling (JSON parser errors, 404 routes, and unhandled errors). Receives the services modules as dependencies.
-- **Server Entry Point (`server.mjs`)**: Composition root where all dependencies are instantiated and wired into Express route handlers and error middleware.
+- **Data Layer (`data/elastic` & `data/memory`)**: Provides interchangeable data access modules for Elasticsearch (`shopping-lists-data-es.mjs`, `users-data-es.mjs`, using `fetch-elastic.mjs`) and in-memory storage (`shopping-lists-data-mem.mjs`, `users-data-mem.mjs`).
+- **Services Layer (`services`)**: Encapsulates business logic, parameter validation, input normalization, and domain error checking (`createShoppingListsServices()`, `createUsersServices()`). Receives the selected data modules as dependencies.
+- **Web Layer (`web/api`, `web/site`, `web`)**:
+  - **Web API (`web/api`)**: Handles JSON HTTP requests, response formatting, Bearer token authentication (`createBearerAuthMiddleware()`), and 404 route handling (`notFoundHandler`).
+  - **Web Site (`web/site`)**: Serves Handlebars templates (`web/site/views`) and static assets (`web/site/public`), using `createSiteAuthMiddleware()`, `notFoundHandler`, and `errorHandlerForSite`.
+  - **Error Handling (`web/error-middleware.mjs`, `web/map-to-http-errors.mjs`)**: Centralizes mapping of internal/domain errors, Elasticsearch errors, JSON parsing errors, and 404 routes to HTTP status codes and responses.
+- **Server Entry Point (`server.mjs`)**: Composition root that selects the data layer based on `USE_MEMORY_DATA`, instantiates services, API, and site routers, enables CORS on `/api`, mounts Swagger UI at `/api-docs`, and registers the global `errorHandler`.
 
 ```mermaid
 flowchart TD
-    subgraph DataLayer ["Data Layer (data/memory)"]
-        SLData["shopping-lists-data-mem.mjs"]
-        UData["users-data-mem.mjs"]
+    subgraph DataLayer ["Data Layer (data/elastic or data/memory)"]
+        SLData["shopping-lists-data-es.mjs / shopping-lists-data-mem.mjs"]
+        UData["users-data-es.mjs / users-data-mem.mjs"]
     end
 
     subgraph ServicesLayer ["Services Layer (services)"]
@@ -54,42 +79,46 @@ flowchart TD
         UServices["createUsersServices()"]
     end
 
-    subgraph WebLayer ["Web API Layer (web/api & web)"]
-        AuthMid["createBearerAuthMiddleware()"]
-        ErrorMid["error-middleware.mjs"]
+    subgraph WebLayer ["Web Layer (web/api, web/site & web)"]
         SLApi["createShoppingListsApi()"]
         UApi["createUsersApi()"]
+        SLSite["createShoppingListsSite()"]
     end
 
     subgraph ServerLayer ["Server Entry Point"]
-        Server["server.mjs (Express App)"]
+        Server["server.mjs (Express App + Handlebars + CORS)"]
     end
 
     SLData -->|"injected into"| SLServices
     UData -->|"injected into"| UServices
 
+    UServices -->|"injected into"| SLSite
+    SLServices -->|"injected into"| SLSite
     SLServices -->|"injected into"| SLApi
     UServices -->|"injected into"| SLApi
-    UServices -->|"injected into"| AuthMid
     UServices -->|"injected into"| UApi
 
-    UApi -->|"mounts router on"| Server
-    SLApi -->|"mounts router on"| Server
-    ErrorMid -->|"handles errors and 404 on"| Server
+    UApi -->|"mounts /api router on"| Server
+    SLApi -->|"mounts /api router on"| Server
+    SLSite -->|"mounts / router on"| Server
 ```
 
 ## Testing & Mocking Strategy
 
 Unit tests isolate each layer by mocking the layer directly below it (to simulate dependencies) and simulating the layer above it (to trigger actions):
 
-- **API Layer Tests (`shopping-lists-api-test.mjs`)**:
-  - **Layer Above (Mocked)**: Express `req` and `res` objects dispatched to the Router via a `run()` helper function.
+- **API Layer Tests (`test/shopping-lists-api.test.mjs`)**:
+  - **Layer Above (Mocked)**: Fake Express `req` and `res` objects dispatched to the Router via a `run()` helper function.
   - **Unit Under Test**: `createShoppingListsApi()` (Express Router).
-  - **Layer Below (Mocked)**: `shopping-lists-services-mock.mjs` and `users-services-mock.mjs` simulate business logic and token verification.
-- **Services Layer Tests (`shopping-lists-services-test.mjs`)**:
+  - **Layer Below (Mocked)**: `test/mocks/shopping-lists-services-mock.mjs` and `test/mocks/users-services-mock.mjs` simulate business logic and token verification.
+- **Services Layer Tests (`test/shopping-lists-services.test.mjs`)**:
   - **Layer Above (Caller)**: Mocha test suite invoking service methods directly.
   - **Unit Under Test**: `createShoppingListsServices()`.
-  - **Layer Below (Mocked)**: `shopping-lists-data-mock.mjs` simulates data persistence and error scenarios.
+  - **Layer Below (Mocked)**: `test/mocks/shopping-lists-data-mock.mjs` simulates data persistence and error scenarios.
+- **Error Middleware Tests (`test/error-middleware-test.mjs`)**:
+  - Tests `notFoundHandler`, `errorHandler`, and `mapToHttpError()` across domain, validation, authentication, JSON `SyntaxError`, and Elasticsearch errors.
+- **Manual HTTP Requests (`test/requests/`)**:
+  - `.http` files for testing the API with in-memory data (`requests.http`, `requests-users.http`, `requests-errors.http`) and with Elasticsearch (`requests-es.http`, `requests-users-es.http`).
 
 ```mermaid
 flowchart TD
@@ -122,8 +151,9 @@ The OpenAPI specification is in `docs/openapi.yaml`. Swagger UI is available at 
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org/) (LTS version)
+- [Node.js](https://nodejs.org/) (LTS version; supports `--env-file-if-exists`)
 - npm
+- [Elasticsearch](https://www.elastic.co/elasticsearch) (required when running with the default Elasticsearch data layer; not needed if `USE_MEMORY_DATA=true`)
 
 ### Installation
 
@@ -133,13 +163,51 @@ cd 2627-leic33D-34D-shopping-lists-app
 npm install
 ```
 
+### Environment Configuration
+
+Both `npm run start` and `npm run dev` load environment variables from `.env` (if present) via Node's `--env-file-if-exists=.env` flag.
+
+Copy `.env.example` to `.env` and adjust the values as needed:
+
+```bash
+cp .env.example .env
+```
+
+Available variables (see `.env.example`):
+
+- `USE_MEMORY_DATA`: Set to `true` to use the in-memory data layer instead of Elasticsearch (defaults to Elasticsearch when unset or any other value).
+- `ELASTICSEARCH_PROTOCOL`: Elasticsearch protocol (default: `http`).
+- `ELASTICSEARCH_HOST`: Elasticsearch host (default: `localhost`).
+- `ELASTICSEARCH_PORT`: Elasticsearch port (default: `9200`).
+- `ELASTICSEARCH_USER`: Elasticsearch username for Basic authentication (default: `elastic`).
+- `ELASTICSEARCH_PASSWORD`: Elasticsearch password for Basic authentication.
+- `ELASTICSEARCH_URL`: Optional full base URL override (overrides protocol, host, and port when set).
+
 ### Running the Application
+
+Start with Elasticsearch (default):
 
 ```bash
 npm run start
 ```
 
-The application will be available at `http://localhost:8000`.
+Or in watch mode during development:
+
+```bash
+npm run dev
+```
+
+Or run using the in-memory data layer without Elasticsearch:
+
+```bash
+USE_MEMORY_DATA=true npm run start
+```
+
+The application will be available at:
+
+- Web Site: `http://localhost:8000`
+- REST API: `http://localhost:8000/api`
+- Swagger UI: `http://localhost:8000/api-docs`
 
 ### Running Tests
 
