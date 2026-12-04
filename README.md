@@ -36,7 +36,7 @@ All API requests and responses use JSON format.
 
 ### Web Site (`/`)
 
-Server-rendered HTML interface using Express URL-encoded forms:
+Server-rendered HTML interface using `hbs` Express with Bootstrap 5:
 
 - `GET /` — Home page
 - `GET /lists` — List all shopping lists
