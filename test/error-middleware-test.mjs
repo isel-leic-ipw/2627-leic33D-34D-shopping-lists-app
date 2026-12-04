@@ -144,6 +144,14 @@ describe('Error-handler middleware', () => {
       assert.equal(response.error.message, 'Invalid parameter: paramName');
     });
 
+    it('maps ELASTIC_ERROR to 500', () => {
+      const err = Errors.ELASTIC_ERROR('Failed to fetch from Elasticsearch');
+      const response = mapToHttpError(err);
+      assert.equal(response.status, 500);
+      assert.equal(response.error.message, 'Elasticsearch error');
+      assert.equal(response.error.description, 'Failed to fetch from Elasticsearch');
+    });
+
     it('maps UNEXPECTED_ERROR to 500', () => {
       const err = new Error('Unexpected error');
       const response = mapToHttpError(err);
