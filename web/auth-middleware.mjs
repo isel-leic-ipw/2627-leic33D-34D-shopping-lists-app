@@ -30,7 +30,9 @@ function createBearerAuthMiddleware(userServices) {
 }
 
 // Load the default user token for simplicity
-const DEFAULT_USER_TOKEN = '75ea9010-65e4-4fa8-b13c-7c0348b16e12';
+// TODO: Implement proper authentication and session management.
+//const DEFAULT_USER_TOKEN = '75ea9010-65e4-4fa8-b13c-7c0348b16e12'; // alice in memory
+const DEFAULT_USER_TOKEN = 'e12779c1-a8bf-4c73-93be-913b510ac51b'; // alice in elastic
 
 function createSiteAuthMiddleware(userServices) {
     if (!userServices) {
