@@ -9,8 +9,10 @@ import createUsersApi from './web/api/users-api.mjs';
 import createShoppingListsSite from './web/site/shopping-lists-site.mjs';
 import createShoppingListsServices from './services/shopping-lists-services.mjs';
 import createUsersServices from './services/users-services.mjs';
-import shoppingListsData from './data/memory/shopping-lists-data-mem.mjs';
-import usersData from './data/memory/users-data-mem.mjs';
+import shoppingListsMemData from './data/memory/shopping-lists-data-mem.mjs';
+import shoppingListsEsData from './data/elastic/shopping-lists-data-es.mjs';
+import userMemData from './data/memory/users-data-mem.mjs';
+import usersEsData from './data/elastic/users-data-es.mjs';
 import { errorHandler } from './web/error-middleware.mjs';
 import cors from 'cors';
 
@@ -27,6 +29,19 @@ let shoppingListsApi;
 let usersApi;
 let shoppingListsSite;
 
+// Use in-memory data if the USE_MEMORY_DATA environment variable is set to true
+// Elasticsearch data is used by default and requires an Elasticsearch server running at http://localhost:9200
+let shoppingListsData = shoppingListsEsData;
+let usersData = usersEsData;
+
+if (process.env.USE_MEMORY_DATA === 'true') {
+  console.log('Using in-memory data module for shopping lists and users');
+  shoppingListsData = shoppingListsMemData;
+  usersData = userMemData;
+} else {
+  console.log('Using Elasticsearch data module for shopping lists and users');
+}
+
 try {
   usersServices = createUsersServices(usersData);
   shoppingListsServices = createShoppingListsServices(shoppingListsData);
@@ -42,7 +57,6 @@ try {
 // This is a version of Shopping Lists Web Application with a web site and a 
 // REST API, but with the following limitations:
 // - No authentication for Web site (no login, no user management), only for API;
-// - No persistent storage (no database, only in-memory data);
 // - No integration tests;
 // - No end-to-end tests (only manual tests with browser and Rest Client).
 
