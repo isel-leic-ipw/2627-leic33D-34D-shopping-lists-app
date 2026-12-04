@@ -21,13 +21,22 @@ export default function createShoppingListsServices(data) {
     removeItemFromList
   };
 
+  function filterPropertiesList(list) {
+    // Return a new object with only the properties we want to expose
+    return {
+      id: list.id,
+      name: list.name,
+      items: list.items
+    };
+  }
+
   // Get all shopping lists
   function getLists(userId){
     console.log("Getting all lists for user:", userId);
 
     return withRequired({ userId }, () => {
       // Get the lists from the data module
-      return data.getLists(userId);
+      return data.getLists(userId).then(lists => lists.map(list => filterPropertiesList(list)));
     });
   }
 
@@ -37,7 +46,7 @@ export default function createShoppingListsServices(data) {
 
     return withRequired({ userId, id }, () => {
       // Get the list from the data module by id. If it does not exist, the Promise is rejected.
-      return data.getList(userId, id);
+      return data.getList(userId, id).then(list => filterPropertiesList(list));
     });
   }
 
@@ -50,7 +59,7 @@ export default function createShoppingListsServices(data) {
       if (! listNameIsValid(listName)){
         return Promise.reject(Errors.INVALID_PARAMETER('name', 'The name of the list is required'));
       }
-      return data.createNewList(userId, listName.trim());
+      return data.createNewList(userId, listName.trim()).then(list => filterPropertiesList(list));
     });
   }
 
@@ -64,7 +73,7 @@ export default function createShoppingListsServices(data) {
         return Promise.reject(Errors.INVALID_PARAMETER('name', 'The name of the list is required'));
       }
 
-      return data.updateList(userId, id, name.trim());
+      return data.updateList(userId, id, name.trim()).then(list => filterPropertiesList(list));
     });
   }
 
@@ -74,7 +83,7 @@ export default function createShoppingListsServices(data) {
     console.log(`Deleting list of id ${id} for user ${userId}`);
 
     return withRequired({ userId, id }, () => {
-      return data.removeList(userId, id);
+      return data.removeList(userId, id).then(list => filterPropertiesList(list));
     });
   }
 
