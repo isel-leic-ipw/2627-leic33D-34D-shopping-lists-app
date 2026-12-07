@@ -21,6 +21,7 @@ export default function createUsersServices(data) {
   // Return the service functions
   return {
     getUserByToken,
+    authenticateUser,
     createUser
   };
 
@@ -33,6 +34,25 @@ export default function createUsersServices(data) {
       // If the token is missing or does not match any user, reject with an invalid token error
       if (!user){
         return Promise.reject(Errors.INVALID_API_TOKEN());
+      }
+
+      // Remove sensitive data before returning the user
+      return removeSensitiveData(user);
+    });
+  }
+
+  // Authenticate a user by username and password.
+  // Resolves with the safe user object (without sensitive data) or rejects with an InternalError if invalid.
+  function authenticateUser(username, password){
+    console.log("Authenticating user (services):", username);
+
+    if (!username || !password) {
+      return Promise.reject(Errors.AUTHENTICATION_REQUIRED('Username and password are required.'));
+    }
+
+    return data.getUserByUsername(username).then(user => {
+      if (!user || user.password !== password) {
+        return Promise.reject(Errors.AUTHENTICATION_REQUIRED('Invalid username or password.'));
       }
 
       // Remove sensitive data before returning the user
