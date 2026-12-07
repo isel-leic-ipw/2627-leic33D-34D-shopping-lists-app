@@ -1,5 +1,5 @@
 import express from 'express';
-import authMidleware from '../auth-middleware.mjs';
+import authMiddleware from '../auth-middleware.mjs';
 import { errorHandlerForSite, notFoundHandler } from '../error-middleware.mjs';
 
 // Create the web site for shopping lists
@@ -21,11 +21,19 @@ export default function createShoppingListsSite(shoppingListsServices, usersServ
     // which does not support nested objects. This is sufficient for our use case.
     router.use(express.urlencoded({ extended: false }));
 
-    // Middleware to authenticate requests using the default user token
-    router.use(authMidleware.createSiteAuthMiddleware(usersServices));
+    const basicAuth = authMiddleware.createBasicAuthMiddleware(usersServices);
 
-    // Get the home page of the shopping lists site
+    // Get the home page of the shopping lists site (public route)
     router.get('/', getHome);
+
+    // Logout route returns 401 and renders the logged-out home page (stateless Basic Auth)
+    router.post('/logout', logout);
+
+    // Require HTTP Basic Authentication middleware for /login and all /lists routes
+    router.use(basicAuth);
+
+    // Login route triggers Basic Auth challenge and redirects to the user's lists
+    router.get('/login', login);
 
     // Get all lists for a user
     router.get('/lists', getLists);
@@ -76,6 +84,16 @@ export default function createShoppingListsSite(shoppingListsServices, usersServ
     // Render the home page using Handlebars template
     function getHome(req, res) {
         res.render('home', { title: 'Shopping Lists Home', user: req.user });
+    }
+
+    // Redirect authenticated users to their shopping lists
+    function login(req, res) {
+        res.redirect('/lists');
+    }
+
+    // Invalidate Basic Auth credentials in the browser and render logged-out home view
+    function logout(req, res) {
+        res.status(401).render('home', { title: 'Shopping Lists Home', user: null });
     }
 
     // Get all lists for a user
