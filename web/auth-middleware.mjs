@@ -1,4 +1,7 @@
-import ERRORS from '../commons/errors.mjs';
+import Errors, { ERROR_CODES } from '../commons/errors.mjs';
+
+
+export default { createBearerAuthMiddleware, createBasicAuthMiddleware };
 
 // Authenticates the request using the "Authorization: Bearer <token>" header
 function createBearerAuthMiddleware(userServices) {
@@ -14,7 +17,7 @@ function createBearerAuthMiddleware(userServices) {
         const [scheme, token] = authorization?.trim().split(' ') ?? [];
 
         if (scheme !== 'Bearer' || !token) {
-            return next(ERRORS.AUTHENTICATION_REQUIRED('Token is required.'));
+            return next(Errors.AUTHENTICATION_REQUIRED('Token is required.'));
         }
 
         return userServices.getUserByToken(token)
@@ -29,30 +32,49 @@ function createBearerAuthMiddleware(userServices) {
     }
 }
 
-// Load the default user token for simplicity
-// TODO: Implement proper authentication and session management.
-//const DEFAULT_USER_TOKEN = '75ea9010-65e4-4fa8-b13c-7c0348b16e12'; // alice in memory
-const DEFAULT_USER_TOKEN = 'e12779c1-a8bf-4c73-93be-913b510ac51b'; // alice in elastic
-
-function createSiteAuthMiddleware(userServices) {
+// Authenticates the request using the "Authorization: Basic <base64(username:password)>" header
+function createBasicAuthMiddleware(userServices) {
     if (!userServices) {
         throw new Error('The userServices module is required');
     }
 
-    return function siteAuthMiddleware(req, res, next) {
-        // TODO: implement proper authentication and session management.
-        // For this example, we will use a default user token for all requests to the site.
-        return userServices.getUserByToken(DEFAULT_USER_TOKEN)
+    return basicAuth;
+
+    // A basic auth challenge is used to prompt the client to provide credentials. 
+    // The WWW-Authenticate header is set to indicate that Basic authentication is required.
+    function sendBasicAuthChallenge(res, next, message) {
+        res.set('WWW-Authenticate', 'Basic realm="Shopping Lists"');
+        return next(Errors.AUTHENTICATION_REQUIRED(message));
+    }
+
+    function basicAuth(req, res, next) {
+        const authorization = req.get('Authorization');
+        const [scheme, credentials] = authorization?.trim().split(' ') ?? [];
+
+        if (scheme?.toLowerCase() !== 'basic' || !credentials) {
+            return sendBasicAuthChallenge(res, next, 'Basic authentication credentials are required.');
+        }
+
+        const decoded = Buffer.from(credentials, 'base64').toString('utf-8');
+        const [username, password] = decoded.split(':');
+
+        if (!username || !password) {
+            return sendBasicAuthChallenge(res, next, 'Invalid Basic authentication credentials format.');
+        }
+
+        return userServices.authenticateUser(username, password)
             .then(user => {
-                console.log('Authenticated user in site:', user?.id);
-                if (!user) {
-                    return next(ERRORS.AUTHENTICATION_REQUIRED('Default user not found.'));
-                }
+                // Make the authenticated user available to the next handlers
                 req.user = user;
                 next();
             })
-    };
+            .catch(error => {
+                // If the error is an authentication required error, send a Basic auth challenge
+                if (error?.code === ERROR_CODES.AUTHENTICATION_REQUIRED_CODE) {
+                    return sendBasicAuthChallenge(res, next, error.description);
+                }
+                next(error);
+            });
+    }
 }
-
-export default { createBearerAuthMiddleware, createSiteAuthMiddleware };
 
