@@ -47,11 +47,11 @@ Server-rendered HTML interface using `hbs` Express with Bootstrap 5:
 - `GET /lists/create` — Form to create a new shopping list
 - `GET /lists/:id` — Shopping list details and items
 - `GET /lists/:id/edit` — Form to edit a shopping list
-- `POST /lists/:id/update` — Update a shopping list
-- `POST /lists/:id/delete` — Delete a shopping list
+- `PUT /lists/:id` — Update a shopping list (using client-side fetch)
+- `POST /lists/:id/delete` — Delete a shopping list (TODO: implement client-side fetch with DELETE method)
 - `POST /lists/:id/items` — Add an item to a shopping list
-- `POST /lists/:id/items/:itemId/patch` — Update an item in a shopping list
-- `POST /lists/:id/items/:itemId/delete` — Remove an item from a shopping list
+- `POST /lists/:id/items/:itemId/patch` — Update an item in a shopping list (TODO: implement client-side fetch with PATCH method)
+- `POST /lists/:id/items/:itemId/delete` — Remove an item from a shopping list (TODO: implement client-side fetch with DELETE method)
 
 ## Authentication
 
@@ -122,7 +122,7 @@ Unit tests isolate each layer by mocking the layer directly below it (to simulat
   - **Layer Above (Caller)**: Mocha test suite invoking service methods directly.
   - **Unit Under Test**: `createShoppingListsServices()`.
   - **Layer Below (Mocked)**: `test/mocks/shopping-lists-data-mock.mjs` simulates data persistence and error scenarios.
-- **Error Middleware Tests (`test/error-middleware-test.mjs`)**:
+- **Error Middleware Tests (`test/error-middleware.test.mjs`)**:
   - Tests `notFoundHandler`, `errorHandler`, and `mapToHttpError()` across domain, validation, authentication, JSON `SyntaxError`, and Elasticsearch errors.
 - **Manual HTTP Requests (`test/requests/`)**:
   - `.http` files for testing the API with in-memory data (`requests.http`, `requests-users.http`, `requests-errors.http`) and with Elasticsearch (`requests-es.http`, `requests-users-es.http`).
