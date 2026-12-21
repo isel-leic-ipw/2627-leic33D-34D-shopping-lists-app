@@ -6,6 +6,7 @@ A web application (REST API and server-rendered Web Site) for creating and manag
 
 - Create a user via the REST API.
 - Authenticate API requests with a Bearer API token.
+- Authenticate Web Site requests with HTTP Basic Authentication (username and password), with login and logout.
 - Get all shopping lists, and get, create, edit, and remove a shopping list.
 - Add, update (partially), and remove items from a shopping list.
 - JSON REST API under `/api` with CORS enabled.
@@ -38,7 +39,9 @@ All API requests and responses use JSON format.
 
 Server-rendered HTML interface using `hbs` Express with Bootstrap 5:
 
-- `GET /` — Home page
+- `GET /` — Home page (public)
+- `GET /login` — Triggers the Basic Auth challenge and redirects to `/lists` on success
+- `POST /logout` — Responds `401` and renders the logged-out home page, so the browser discards the credentials
 - `GET /lists` — List all shopping lists
 - `POST /lists` — Create a new shopping list
 - `GET /lists/create` — Form to create a new shopping list
@@ -53,7 +56,11 @@ Server-rendered HTML interface using `hbs` Express with Bootstrap 5:
 ## Authentication
 
 - **Web API**: All `/api` resources, except `POST /api/users`, require the header `Authorization: Bearer <apiToken>`. The `apiToken` is returned when a user is created.
-- **Web Site**: Currently uses a simplified authentication middleware (`createSiteAuthMiddleware()` in `web/auth-middleware.mjs`) with a hard-coded `DEFAULT_USER_TOKEN` (no login or session management yet). The configured default token corresponds to a pre-created user (`alice`) in the active data store.
+- **Web Site**: Uses HTTP Basic Authentication (`createBasicAuthMiddleware()` in `web/auth-middleware.mjs`), which reads `Authorization: Basic <base64(username:password)>` and validates it with `usersServices.authenticateUser()`.
+  - `/login` and all `/lists` routes require authentication; `/` is public.
+  - Missing or invalid credentials get a `401` response with `WWW-Authenticate: Basic realm="Shopping Lists"`, which makes the browser prompt for them.
+  - It is stateless (no cookies or sessions): the browser resends the credentials on every request, and `POST /logout` only works by answering `401`.
+  - Passwords are compared in plain text, so this is suitable only for the course exercise (use HTTPS and hashed passwords in a real application).
 
 ## Architecture & Dependency Injection
 
@@ -63,7 +70,7 @@ The application is structured into three main layers following separation of con
 - **Services Layer (`services`)**: Encapsulates business logic, parameter validation, input normalization, and domain error checking (`createShoppingListsServices()`, `createUsersServices()`). Receives the selected data modules as dependencies.
 - **Web Layer (`web/api`, `web/site`, `web`)**:
   - **Web API (`web/api`)**: Handles JSON HTTP requests, response formatting, Bearer token authentication (`createBearerAuthMiddleware()`), and 404 route handling (`notFoundHandler`).
-  - **Web Site (`web/site`)**: Serves Handlebars templates (`web/site/views`) and static assets (`web/site/public`), using `createSiteAuthMiddleware()`, `notFoundHandler`, and `errorHandlerForSite`.
+  - **Web Site (`web/site`)**: Serves Handlebars templates (`web/site/views`) and static assets (`web/site/public`), using `createBasicAuthMiddleware()`, `notFoundHandler`, and `errorHandlerForSite`.
   - **Error Handling (`web/error-middleware.mjs`, `web/map-to-http-errors.mjs`)**: Centralizes mapping of internal/domain errors, Elasticsearch errors, JSON parsing errors, and 404 routes to HTTP status codes and responses.
 - **Server Entry Point (`server.mjs`)**: Composition root that selects the data layer based on `USE_MEMORY_DATA`, instantiates services, API, and site routers, enables CORS on `/api`, mounts Swagger UI at `/api-docs`, and registers the global `errorHandler`.
 
