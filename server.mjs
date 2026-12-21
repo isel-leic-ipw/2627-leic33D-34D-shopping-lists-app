@@ -56,7 +56,7 @@ try {
 // WARNING:
 // This is a version of Shopping Lists Web Application with a web site and a 
 // REST API, but with the following limitations:
-// - No authentication for Web site (no login, no user management), only for API;
+// - Web site uses stateless HTTP Basic authentication (no sessions, no user management UI);
 // - No integration tests;
 // - No end-to-end tests (only manual tests with browser and Rest Client).
 
