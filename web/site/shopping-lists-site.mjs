@@ -21,10 +21,10 @@ export default function createShoppingListsSite(shoppingListsServices, usersServ
     // which does not support nested objects. This is sufficient for our use case.
     router.use(express.urlencoded({ extended: false }));
 
-    const basicAuth = authMiddleware.createBasicAuthMiddleware(usersServices);
+    const {basicAuth, basicAuthAnonymous} = authMiddleware.createBasicAuthMiddleware(usersServices);
 
-    // Get the home page of the shopping lists site (public route)
-    router.get('/', getHome);
+    // Get the home page of the shopping lists site (public route; shows the user if credentials are sent)
+    router.get('/', basicAuthAnonymous, getHome);
 
     // Logout route returns 401 and renders the logged-out home page (stateless Basic Auth)
     router.post('/logout', logout);
@@ -93,6 +93,7 @@ export default function createShoppingListsSite(shoppingListsServices, usersServ
 
     // Invalidate Basic Auth credentials in the browser and render logged-out home view
     function logout(req, res) {
+        res.set('WWW-Authenticate', 'Basic realm="Shopping Lists"');
         res.status(401).render('home', { title: 'Shopping Lists Home', user: null });
     }
 
@@ -135,7 +136,7 @@ export default function createShoppingListsSite(shoppingListsServices, usersServ
                 req.user.id, 
                 req.params.id, 
                 req.body?.name
-            ).then(() => res.redirect(`/lists/${req.params.id}`))
+            ).then(() => res.redirect(303, `/lists/${req.params.id}`))
             .catch(next);
     }
 
