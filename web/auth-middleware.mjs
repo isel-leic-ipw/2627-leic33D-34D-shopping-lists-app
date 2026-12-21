@@ -57,8 +57,10 @@ function createBasicAuthMiddleware(userServices) {
         }
 
         const decoded = Buffer.from(credentials, 'base64').toString('utf-8');
-        const [username, password] = decoded.split(':');
-
+        const i = decoded.indexOf(':');
+        const username = i === -1 ? decoded : decoded.slice(0, i);
+        const password = i === -1 ? undefined : decoded.slice(i + 1);
+        
         if (!username || !password) {
             return Promise.reject(Errors.AUTHENTICATION_REQUIRED('Invalid Basic authentication credentials format.'));
         }
