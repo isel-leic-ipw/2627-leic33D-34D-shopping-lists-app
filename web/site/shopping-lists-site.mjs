@@ -50,10 +50,8 @@ export default function createShoppingListsSite(shoppingListsServices, usersServ
     // Get a specific list by id
     router.get('/lists/:id', getList);
 
-    // Update a list by id
-    // POST method is used because HTML forms do not support PUT method
-    // TODO: implement PUT in the client-side using JavaScript fetch API
-    router.post('/lists/:id/update', editList);
+    // Update a list by id (Using JS fetch API with PUT in the client-side)
+    router.put('/lists/:id', editList);
 
     // Delete a list by id
     // POST method is used because HTML forms do not support DELETE method

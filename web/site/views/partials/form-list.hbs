@@ -9,7 +9,7 @@
     </h2>
   </header>
   <div class="card-body">
-    <form method="post" action="{{#if list}}/lists/{{list.id}}/update{{else}}/lists{{/if}}">
+    <form method="post" {{#if list}}id="formUpdateList" data-list-name="{{list.name}}"{{/if}} action="{{#if list}}/lists/{{list.id}}{{else}}/lists{{/if}}">
       <div class="mb-3">
         <label for="name" class="form-label">List Name:</label>
         <input type="text" class="form-control" id="name" name="name" value="{{#if list}}{{list.name}}{{/if}}" placeholder="Enter list name" required>
